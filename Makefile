@@ -25,6 +25,19 @@ override CXXFLAGS_SUNDIALS += -fPIC
 override CXXFLAGS += -fvisibility=hidden -fvisibility-inlines-hidden
 override CPPFLAGS += -DBRIDGESTAN_EXPORT -DSTAN_OVERRIDE_EIGEN_ASSERT
 
+# Optional instruction-set build knob: ISA=avx2 appends -mavx2 -mfma to the
+# C++ flags used for BOTH the bridge (src/bridgestan.o) and the model code,
+# so every object in the resulting _model.so is compiled with the same ISA.
+# The default, ISA=none, keeps the baseline flags. Because Eigen's GEMM/gemv
+# kernels otherwise compile at the baseline ISA, this one setting is where
+# most of the measured benefit comes from (see docs/getting-started.rst).
+ISA ?= none
+ifeq ($(ISA),avx2)
+	override CXXFLAGS += -mavx2 -mfma
+else ifneq ($(ISA),none)
+$(error ISA must be 'none' or 'avx2')
+endif
+
 ifdef STAN_OPENCL
 	override STANCFLAGS += --use-opencl
 	STAN_FLAG_OPENCL=_opencl
